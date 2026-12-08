@@ -5,7 +5,7 @@
 
 var secrets = require('../config/secrets');
 var twilio = require('twilio')(secrets.twilio.sid, secrets.twilio.token);
-var bible = require('bible-english');
+var getVotd = require('../lib/votd').get;
 var User = require('../models/User');
 
 var _ = require('lodash');
@@ -14,13 +14,11 @@ var fm = require('util').format;
 
 exports.votdMiddleware = function(req, res, next) {
 
-  bible.getVerse('votd', function (err, data) {
+  getVotd(function (err, votd) {
     if(err) {
       var error = new Error(err);
       return next(error);
     }
-
-    var votd = _.first(data);
 
     // the verse of the day in JSON
     res.votd = votd;
@@ -40,19 +38,19 @@ exports.votdMiddleware = function(req, res, next) {
 
 exports.votd = function(req, res) {
 
-  bible.getVerse('votd', function (err, data) {
-    return res.send(err || data[0]);
+  getVotd(function (err, votd) {
+    return res.send(err || votd);
   });
 
 };
 
 exports.index = function(req, res) {
 
-  bible.getVerse('votd', function (err, data) {
+  getVotd(function (err, votd) {
 
     res.render('home', {
       title: 'Home',
-      votd : _.first(data)
+      votd : votd
     });
 
   });

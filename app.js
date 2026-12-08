@@ -211,45 +211,40 @@ app.listen(app.get('port'), function() {
  */
 
 var twilio = require('twilio')(secrets.twilio.sid, secrets.twilio.token);
-var bible = require('bible-english');
+var getVotd = require('./lib/votd').get;
 var fm = require('util').format;
-
-var verse;
-
-bible.getVerse('votd', function (err, data) {
-  if(err) return console.log(err);
-
-  var votd = _.first(data);
-
-  // Builds a plain verse of the day, used for text messages
-  verse = fm("%s - %s %s:%s",
-     votd.text,
-     votd.bookname,
-     votd.chapter,
-     votd.verse
-   );
-
-});
 
 var job = new CronJob('00 35 7 * * *', function() {
 
   console.log(new Date(), 'cron job ran');
 
-  User.find(function(err, users) {
-    var mobiles = _(users).pluck('profile').pluck('mobile').compact().value();
+  getVotd(function (err, votd) {
+    if(err) return console.log(err);
 
-    _.each(mobiles, function(num) {
-      var message = {
-        to: num,
-        from: '+12678002909',
-        body: verse
-      };
+    // Builds a plain verse of the day, used for text messages
+    var verse = fm("%s - %s %s:%s",
+       votd.text,
+       votd.bookname,
+       votd.chapter,
+       votd.verse
+     );
 
-      twilio.sendMessage(message, function(err, responseData) {
-        console.log(err || responseData.to);
+    User.find(function(err, users) {
+      var mobiles = _(users).pluck('profile').pluck('mobile').compact().value();
+
+      _.each(mobiles, function(num) {
+        var message = {
+          to: num,
+          from: '+12678002909',
+          body: verse
+        };
+
+        twilio.sendMessage(message, function(err, responseData) {
+          console.log(err || responseData.to);
+        });
       });
-    });
 
+    });
   });
 });
 
